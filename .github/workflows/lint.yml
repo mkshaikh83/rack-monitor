@@ -1,0 +1,17 @@
+name: lint
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ShellCheck
+        run: shellcheck --severity=warning install.sh uninstall.sh pi/usr/lib/check_mk_agent/plugins/rack_monitor
+
+      - name: Python syntax
+        run: python3 -m py_compile pi/opt/rack-monitor/*.py server/rack_monitor.py

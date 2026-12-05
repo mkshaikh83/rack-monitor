@@ -1,0 +1,21 @@
+[Unit]
+Description=Rack monitor - OLED status display
+After=rack-dht22.service rack-energenie.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+# Only needs the i2c group, so it does not run as root.
+User=rackmon
+SupplementaryGroups=i2c
+EnvironmentFile=/etc/rack-monitor/rack-monitor.conf
+ExecStart=@PYTHON@ /opt/rack-monitor/oled_display.py
+Restart=always
+RestartSec=10
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

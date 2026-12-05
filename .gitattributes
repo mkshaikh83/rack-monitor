@@ -1,0 +1,3 @@
+# Keep Unix line endings so the shell scripts and systemd units work when the
+# repository is checked out on Windows.
+* text=auto eol=lf
