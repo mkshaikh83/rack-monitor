@@ -81,4 +81,5 @@ echo
 echo "Installed. Check the services with:"
 echo "  systemctl status rack-dht22 rack-energenie rack-display"
 echo "  journalctl -u rack-dht22 -u rack-energenie -u rack-display -f"
-echo "Then install server/rack_monitor.py on the Check_MK server (see README.md)."
+echo "Then install the server plugin on the Check_MK server: server/v2 for Checkmk 2.4+,"
+echo "server/v1 for 2.0-2.3 (see README.md)."
