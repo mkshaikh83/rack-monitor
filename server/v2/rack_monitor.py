@@ -1,25 +1,26 @@
 #!/usr/bin/env python3
 """Checkmk checks for room temperature, humidity and rack power.
 
-Written for Check API v1, which Checkmk supports from 2.0.0 to 2.3.0. Checkmk 2.4
-no longer loads plugins from this folder, so on 2.4 or later this file has to be
-ported to Check API v2.
+Check API v2 version: use this on Checkmk 2.4 and later, including 2.5.
+(It also works on 2.3. For 2.0 to 2.2 use server/v1/rack_monitor.py.)
 
-Install on the Check_MK server, as the site user, at
-    ~/local/lib/check_mk/base/plugins/agent_based/rack_monitor.py
-then reload with:  cmk -R
+Install on the Checkmk server, as the site user, at
+    ~/local/lib/python3/cmk_addons/plugins/rack_monitor/agent_based/rack_monitor.py
+then run:  omd restart; cmk -II <host>; cmk -R
+(the restart makes the web UI's discovery helper load the new plugin).
 
 The agent plugin sends one line per section: "<value> <age in seconds>".
 The age is optional; without it the stale-data check is skipped.
 """
 
-from .agent_based_api.v1 import (
+from cmk.agent_based.v2 import (
+    AgentSection,
+    CheckPlugin,
     Metric,
     Result,
     Service,
     State,
     check_levels,
-    register,
     render,
 )
 
@@ -43,6 +44,11 @@ COST_LEVELS = (80, 100)              # per month; drawn on the graph only, no al
 # No fresh data for this long -> WARN / CRIT (seconds).
 STALE_AFTER = (120, 300)
 # -----------------------------------------------------------------------------
+
+
+def _fixed(levels):
+    """API v2 expects levels as ("fixed", (warn, crit))."""
+    return ("fixed", levels)
 
 
 def _average_pence_per_kwh():
@@ -100,8 +106,8 @@ def check_room_temp(section):
         return
     yield from check_levels(
         section["value"],
-        levels_upper=TEMPERATURE_UPPER,
-        levels_lower=TEMPERATURE_LOWER,
+        levels_upper=_fixed(TEMPERATURE_UPPER),
+        levels_lower=_fixed(TEMPERATURE_LOWER),
         metric_name="Temperature",
         render_func=lambda v: "%.1f \N{DEGREE SIGN}C" % v,
     )
@@ -115,8 +121,8 @@ def check_room_humidity(section):
         return
     yield from check_levels(
         section["value"],
-        levels_upper=HUMIDITY_UPPER,
-        levels_lower=HUMIDITY_LOWER,
+        levels_upper=_fixed(HUMIDITY_UPPER),
+        levels_lower=_fixed(HUMIDITY_LOWER),
         metric_name="Humidity",
         render_func=lambda v: "%.1f%%" % v,
     )
@@ -131,7 +137,7 @@ def check_power_usage(section):
         return
     yield from check_levels(
         watts,
-        levels_upper=POWER_UPPER,
+        levels_upper=_fixed(POWER_UPPER),
         metric_name="Wattage",
         render_func=lambda v: "%.0f Watts" % v,
     )
@@ -147,22 +153,33 @@ def check_power_usage(section):
 
 
 # ---- Registration -----------------------------------------------------------
-for _name in ("room_temp", "room_humidity", "power_usage"):
-    register.agent_section(name=_name, parse_function=parse_reading)
+# API v2 finds plugins by these module-level variable name prefixes.
+agent_section_room_temp = AgentSection(
+    name="room_temp",
+    parse_function=parse_reading,
+)
+agent_section_room_humidity = AgentSection(
+    name="room_humidity",
+    parse_function=parse_reading,
+)
+agent_section_power_usage = AgentSection(
+    name="power_usage",
+    parse_function=parse_reading,
+)
 
-register.check_plugin(
+check_plugin_room_temp = CheckPlugin(
     name="room_temp",
     service_name="Room Temperature",
     discovery_function=discover_reading,
     check_function=check_room_temp,
 )
-register.check_plugin(
+check_plugin_room_humidity = CheckPlugin(
     name="room_humidity",
     service_name="Room Humidity",
     discovery_function=discover_reading,
     check_function=check_room_humidity,
 )
-register.check_plugin(
+check_plugin_power_usage = CheckPlugin(
     name="power_usage",
     service_name="Power Consumption",
     discovery_function=discover_reading,

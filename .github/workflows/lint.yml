@@ -14,4 +14,4 @@ jobs:
         run: shellcheck --severity=warning install.sh uninstall.sh pi/usr/lib/check_mk_agent/plugins/rack_monitor
 
       - name: Python syntax
-        run: python3 -m py_compile pi/opt/rack-monitor/*.py server/rack_monitor.py
+        run: python3 -m py_compile pi/opt/rack-monitor/*.py server/v1/rack_monitor.py server/v2/rack_monitor.py

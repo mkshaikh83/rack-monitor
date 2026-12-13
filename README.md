@@ -81,17 +81,44 @@ Power the DHT22 from 3.3V, not 5V. The Pi-mote covers pins 1 to 26 of the header
 
 ## Install on the Checkmk server
 
+There are two versions of the server plugin. Pick the one for your Checkmk version:
+
+| Your Checkmk version | Use | Check API |
+|---|---|---|
+| 2.4 or later, **including 2.5** | `server/v2/rack_monitor.py` | v2 |
+| 2.3 | either; v2 is recommended | v1 or v2 |
+| 2.0 to 2.2 | `server/v1/rack_monitor.py` | v1 |
+
+Both create the same services (Room Temperature, Room Humidity, Power Consumption) with the same metrics, limits and alerts. Checkmk 2.4 stopped loading Check API v1 plugins, so on 2.4 and 2.5 the v1 file is ignored and the services show as "Unimplemented check".
+
+### Checkmk 2.4 and 2.5 (v2)
+
+As the site user (`omd su <site>`):
+
+```bash
+mkdir -p ~/local/lib/python3/cmk_addons/plugins/rack_monitor/agent_based
+cp server/v2/rack_monitor.py ~/local/lib/python3/cmk_addons/plugins/rack_monitor/agent_based/
+omd restart
+cmk -nv <your-host>        # dry check; plugin errors show up here
+cmk -II <your-host>        # discover the three services
+cmk -R
+```
+
+`omd restart` matters: from 2.4 the web UI runs service discovery through a background helper that only loads plugins when the site starts. Without the restart, `cmk -nv` on the command line works but the web UI still lists the services as "Unimplemented check". If you are upgrading from the v1 plugin, delete the old copy from `~/local/lib/check_mk/base/plugins/agent_based/`, and if the old services are listed as vanished, accept the changes on the host's service discovery page.
+
+### Checkmk 2.0 to 2.3 (v1)
+
 As the site user:
 
 ```bash
-cp server/rack_monitor.py ~/local/lib/check_mk/base/plugins/agent_based/
+cp server/v1/rack_monitor.py ~/local/lib/check_mk/base/plugins/agent_based/
 cmk -R
 cmk -nv <your-host>        # dry check; plugin errors show up here
 ```
 
 If the services don't appear, run `cmk -II <your-host>`.
 
-`server/rack_monitor.py` uses **Check API v1**, which Checkmk supports from 2.0.0 to 2.3.0. Checkmk 2.4 no longer loads plugins from that folder, so on 2.4 or later the file has to be ported to Check API v2. It has been run on Checkmk 2.1.0p49.
+### Limits and tariff
 
 The default limits are at the top of the file:
 
@@ -135,7 +162,8 @@ pi/etc/rack-monitor/              rack-monitor.conf
 pi/etc/tmpfiles.d/                creates the RAM data folder at boot
 pi/etc/systemd/system/            the three services (@PYTHON@ is filled in by install.sh)
 pi/usr/lib/check_mk_agent/plugins/rack_monitor    Checkmk agent plugin
-server/rack_monitor.py            Checkmk server-side check plugin
+server/v2/rack_monitor.py         Checkmk server plugin, Check API v2 (Checkmk 2.4 and later, including 2.5)
+server/v1/rack_monitor.py         Checkmk server plugin, Check API v1 (Checkmk 2.0 to 2.3)
 ```
 
 The Python programs run on Python 2.7 and 3. `rack-dht22` and `rack-energenie` run as root, because the libraries need direct hardware access, with `NoNewPrivileges` and a read-only system. `rack-display` runs as the unprivileged `rackmon` user.
@@ -161,7 +189,7 @@ The server-side plugin must be removed from the Checkmk server by hand.
 
 ## Compatibility
 
-- Tested on a Raspberry Pi 2 with an Energenie Pi-mote, and Checkmk 2.1.0p49. <!-- add the Raspberry Pi OS release you tested on -->
+- Tested on a Raspberry Pi 2 with an Energenie Pi-mote. The v1 server plugin has run on Checkmk 2.1.0p49 and the v2 plugin on Checkmk 2.5.0p23. <!-- add the Raspberry Pi OS release you tested on -->
 - The pyenergenie README lists the Pi B, B+, 2B, 3 and Zero as tested. Newer boards and Raspberry Pi OS releases are untested here, and the legacy Adafruit libraries may not support them.
 
 ## Credits and licence
